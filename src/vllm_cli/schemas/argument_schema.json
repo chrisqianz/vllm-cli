@@ -1,6 +1,6 @@
 {
-  "version": "2.11.0",
-  "description": "vLLM CLI argument schema (supports v0.20.0 - v0.34.0)",
+  "version": "2.12.0",
+  "description": "vLLM CLI argument schema (synced against vLLM v0.35.0 source)",
   "arguments": {
     "model": {
       "type": "string",
@@ -419,7 +419,8 @@
         "int8_per_token_head",
         "fp8_per_token_head",
         "nvfp4",
-        "nvfp4_4over6"
+        "nvfp4_4over6",
+        "mxfp4_mla"
       ],
       "importance": "medium",
       "hint": "ROCM_OCTAVE 3-4 bit KV added in vLLM 0.33.0; turboquant_* removed (vLLM #59774)"
@@ -609,7 +610,7 @@
       "choices": [
         "auto",
         "hf",
-        "glm5_next",
+        "hy_v4",
         "alpamayo2_super",
         "mistral",
         "deepseek_v32",
@@ -1082,7 +1083,6 @@
         "hy_v4",
         "inkling",
         "internlm",
-        "jamba",
         "k2_horizon",
         "kimi_k2",
         "kimi_k3",
@@ -1152,8 +1152,8 @@
       "cli_flag": "--log-config-file",
       "importance": "medium",
       "deprecated": true,
-      "deprecation_note": "Deprecated in vLLM 0.31.0 (prints a warning); will be removed in vLLM v0.33.0. Use --logging-config with pylogging_config_file instead.",
-      "removed_from_cli_in": "v0.33.0"
+      "deprecation_note": "Deprecated in vLLM 0.31.0 (warned through 0.34); removed from CLI in vLLM v0.35.0. Use --logging-config pylogging_config_file",
+      "removed_from_cli_in": "v0.35.0"
     },
     "async_scheduling": {
       "type": "boolean",
@@ -1335,7 +1335,10 @@
         "allgather_reducescatter",
         "flashinfer_all2allv",
         "flashinfer_nvlink_two_sided",
-        "flashinfer_nvlink_one_sided"
+        "flashinfer_nvlink_one_sided",
+        "mooncake_ep",
+        "alltoall_batched",
+        "auto"
       ],
       "importance": "low",
       "hint": "MoE all2all communication backend; mori = MoRI EPv2 (vLLM 0.34.0+)"
@@ -1532,8 +1535,8 @@
       "cli_flag": "--disable-cascade-attn",
       "importance": "low",
       "deprecated": true,
-      "deprecation_note": "Cascade attention removed in vLLM v0.32.0 (#61126); flag still parses but only warns",
-      "removed_from_cli_in": "v0.33.0"
+      "deprecation_note": "Cascade attention removed in vLLM v0.32.0 (#61126); flag warned through 0.34 and is gone in vLLM v0.35.0",
+      "removed_from_cli_in": "v0.35.0"
     },
     "skip_tokenizer_init": {
       "type": "boolean",
@@ -1608,6 +1611,7 @@
         "aiter_mega_moe",
         "aiter_triton_mxfp4_bf16",
         "aiter_triton_mxfp4_mxfp4",
+        "aiter_triton_mxfp8_mxfp8",
         "auto",
         "b12x",
         "batched_triton",
@@ -1626,6 +1630,7 @@
         "humming",
         "marlin",
         "rdna3",
+        "rdna3_int4_int8",
         "triton",
         "triton_unfused",
         null
@@ -1809,7 +1814,8 @@
       "importance": "low",
       "hint": "'align' recommended for speculative decoding with Mamba models | 'all' removed in vLLM v0.32.0 (#58997): --mamba-cache-mode all now fails validation",
       "deprecated": true,
-      "deprecation_note": "Deprecated in vLLM v0.33.0: no effect (#60043); flag still parses"
+      "deprecation_note": "No-op since vLLM v0.33.0 (#60043); removed from CLI in vLLM v0.35.0 (#63830)",
+      "removed_from_cli_in": "v0.35.0"
     },
     "mamba_cache_dtype": {
       "type": "choice",
@@ -2572,6 +2578,7 @@
         "custom_class",
         "deepseek_mtp",
         "dflash",
+        "dfly",
         "dots3_note_mtp",
         "draft_model",
         "dspark",
@@ -2598,6 +2605,7 @@
         "mlp_speculator",
         "mtp",
         "nemotron_h_mtp",
+        "nemotron_shortcut_mtp",
         "ngram",
         "ngram_gpu",
         "none",
@@ -3895,6 +3903,7 @@
         "persistent",
         "per_row",
         "flashinfer",
+        "flashinfer_gvr2",
         "torch",
         "aiter",
         null
@@ -4155,6 +4164,158 @@
       "importance": "low",
       "hint": "Helps large expert-parallel startup on shared storage (vLLM 0.34.0+)",
       "new_in": "v0.34.0"
+    },
+    "async_scheduling_depth": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Number of steps the scheduler can look ahead when async scheduling is enabled",
+      "default": 2,
+      "cli_flag": "--async-scheduling-depth",
+      "validation": {
+        "min": 2
+      },
+      "importance": "medium",
+      "hint": "Requires --async-scheduling. Higher values pipeline deeper; vLLM enforces >=2",
+      "new_in": "v0.35.0"
+    },
+    "data_parallel_coordinator_startup_timeout_seconds": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Seconds the frontend waits for the DP coordinator to report its ZMQ socket addresses at startup",
+      "default": 120,
+      "cli_flag": "--data-parallel-coordinator-startup-timeout-seconds",
+      "validation": {
+        "min": 1,
+        "max": 2147483
+      },
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "dbo_schedule": {
+      "type": "choice",
+      "category": "parallelism",
+      "description": "DBO (dual batch overlap) schedule strategy",
+      "default": null,
+      "cli_flag": "--dbo-schedule",
+      "choices": [
+        "dispatch-combine-overlap",
+        "all-reduce-overlap"
+      ],
+      "importance": "low",
+      "hint": "all-reduce-overlap requires tensor parallelism on one node; validation errors otherwise",
+      "new_in": "v0.35.0"
+    },
+    "ec_events_config": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "Encoder cache (EC) event publishing config as JSON (enable_ec_cache_events, endpoint tcp://*:6558, zmq publisher fields)",
+      "default": null,
+      "cli_flag": "--ec-events-config",
+      "importance": "low",
+      "hint": "Track which multimodal inputs are in the encoder cache; ports offset by DP rank like KV events",
+      "new_in": "v0.35.0"
+    },
+    "enable_lora_embedding_modules": {
+      "type": "boolean",
+      "category": "lora",
+      "description": "Allow LoRA adapters on embedding and lm_head modules",
+      "default": false,
+      "cli_flag": "--enable-lora-embedding-modules",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "encoder_cache_size": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Encoder cache size in bytes; None lets vLLM size it automatically",
+      "default": null,
+      "cli_flag": "--encoder-cache-size",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "lora_split_k_reduction": {
+      "type": "choice",
+      "category": "lora",
+      "description": "Split-K reduction strategy for LoRA kernels",
+      "default": "atomic",
+      "cli_flag": "--lora-split-k-reduction",
+      "choices": [
+        "atomic",
+        "kernel"
+      ],
+      "importance": "low",
+      "hint": "'kernel' gives batch invariance (vLLM #70197)",
+      "new_in": "v0.35.0"
+    },
+    "mamba_prefill_backend": {
+      "type": "choice",
+      "category": "performance",
+      "description": "Backend for Mamba SSU (selective state update) prefill",
+      "default": "triton",
+      "cli_flag": "--mamba-prefill-backend",
+      "choices": [
+        "triton",
+        "flashinfer",
+        "cpu"
+      ],
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "masked_token_ids": {
+      "type": "list",
+      "category": "advanced",
+      "description": "Token IDs to mask during decoding (JSON list or comma-separated)",
+      "default": null,
+      "cli_flag": "--masked-token-ids",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "max_async_kv_loads_per_step": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Maximum asynchronous KV loads admitted per scheduler step",
+      "default": null,
+      "cli_flag": "--max-async-kv-loads-per-step",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "max_expert_lora_rank": {
+      "type": "integer",
+      "category": "lora",
+      "description": "Separate LoRA rank cap for routed MoE expert slots",
+      "default": null,
+      "cli_flag": "--max-expert-lora-rank",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "hint": "vLLM #70286: expert slots can use a different rank budget than shared adapters",
+      "new_in": "v0.35.0"
+    },
+    "mm_shm_cache_buffer_name": {
+      "type": "string",
+      "category": "api",
+      "description": "Shared-memory buffer name for the multimodal shm cache (default derived per deployment)",
+      "default": null,
+      "cli_flag": "--mm-shm-cache-buffer-name",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "pp_microbatch_min_tokens": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Minimum tokens per PP microbatch when splitting batches across pipeline stages",
+      "default": 4096,
+      "cli_flag": "--pp-microbatch-min-tokens",
+      "validation": {
+        "min": 0
+      },
+      "importance": "low",
+      "hint": "vLLM #68614 PP microbatch balancing",
+      "new_in": "v0.35.0"
     }
   },
   "vllm_versions_supported": [
@@ -4176,9 +4337,10 @@
     "0.31.0",
     "0.32.0",
     "0.33.0",
-    "0.34.0"
+    "0.34.0",
+    "0.35.0"
   ],
-  "last_synced_version": "v0.34.0",
+  "last_synced_version": "v0.35.0",
   "deprecated_count": 120,
   "new_in_v022_count": 52,
   "new_in_v024_count": 60,
@@ -4189,5 +4351,6 @@
   "new_in_v031_count": 9,
   "new_in_v032_count": 4,
   "new_in_v033_count": 4,
-  "new_in_v034_count": 6
+  "new_in_v034_count": 6,
+  "new_in_v035_count": 13
 }

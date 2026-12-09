@@ -28,6 +28,26 @@ A command-line interface tool for serving Large Language Models using vLLM. Prov
 
 **Quick Links:** [📖 Docs](#documentation) | [🚀 Quick Start](#quick-start) | [📸 Screenshots](docs/screenshots.md) | [📘 Usage Guide](docs/usage-guide.md) | [❓ Troubleshooting](docs/troubleshooting.md) | [🗺️ Roadmap](docs/roadmap.md)
 
+## What's New in v0.12.0.0
+
+### 🚀 vLLM 0.35.0 Full Support
+
+**Major version bump** from vLLM 0.34.0 support to vLLM 0.35.0 (1,709 commits from 571 contributors, 193 new).
+
+**vLLM 0.35 Highlights:**
+- **New flagship models** — Kimi K3.1 Pro fully servable on Blackwell and MI355X (specialized decode, DCP, P/D disaggregation, GQA DSpark drafts); Tencent HY4 / HY4 Flash with DFly speculative decoding; Thinking Machines Inkling 2 Small (594B-A17B, 1M context); NVIDIA Nemotron Shortcut; Liquid AI LFM3-Omni; MiniCPM5-15B-A2.5B
+- **Python 3.14, CUDA 13.2.1, ROCm 10.1** — all release Docker images move from Python 3.12 to 3.14; default CUDA build is now 13.2.1 with FlashInfer 0.7.6.post1; ROCm images upgrade to 10.1 with AITER v0.1.30.post2 and MORI v1.2.4
+- **Faster decode** — GLM-5.3-Flash `latency_specialized` on by default on GB300 (+27.0% E2E throughput); DeepSeek-V4.1-Flash TP8 `--monokernel` on gfx942 (2.16× decode step at c=1 on 8× MI300X); copy-engine zero-SM PP transport now default over NVLink
+- **Speculative decoding** — DSpine parallel depth-configurable speculation (#67094), anchor-first DFlash/DFlash2 (`sample_from_anchor`), `prefill_context_kv_only` for P/D prefillers, Tencent HY `dfly` method
+- **LoRA** — `--max-expert-lora-rank` for separate MoE expert slot ranks (#70286), embedding / `lm_head` adapters, `--lora-split-k-reduction kernel` for batch invariance
+- **Security hardening** — 24 PRs: int64 pointer widening in CUDA kernels (#53131), `--root-path` auth bypass fix (#52794), FFmpeg CVE fixes via `PyNvVideoCodec >= 2.2.4`, pre-`torch.load` zip bomb checks (#67316)
+
+**New args** (13): `--async-scheduling-depth`, `--dbo-schedule`, `--pp-microbatch-min-tokens`, `--max-async-kv-loads-per-step`, `--data-parallel-coordinator-startup-timeout-seconds`, `--ec-events-config`, `--encoder-cache-size`, `--mm-shm-cache-buffer-name`, `--masked-token-ids`, `--mamba-prefill-backend`, `--max-expert-lora-rank`, `--enable-lora-embedding-modules`, `--lora-split-k-reduction`
+
+**Breaking**: Mamba1 models removed (`MambaForCausalLM`, `FalconMambaForCausalLM`, `JambaForCausalLM`, the `MAMBA1` attention backend, and the Jamba tool parser) so `--tool-call-parser jamba` no longer works (#68177); the `lm-format-enforcer` structured-outputs backend is removed (#69564); `--mamba-cache-mode`, `--log-config-file` and `--disable-cascade-attn` are gone from the CLI; legacy `grpc_server` / `api_server` / `run_batch` entrypoints are deprecated (removal in v0.37.0) and the `torchao` quantization backend is deprecated; Docker images move to Python 3.14.
+
+**Schema v2.12.0:** 365 arguments (13 new), 61 tool parsers (`jamba` removed), 44 reasoning parsers; `--spec-method` gains `dfly` + `nemotron_shortcut_mtp`, `--kv-cache-dtype` gains `mxfp4_mla`, `--moe-backend` gains `aiter_triton_mxfp8_mxfp8` + `rdna3_int4_int8`, `--all2all-backend` gains `mooncake_ep` + `alltoall_batched` + `auto`, `--tokenizer-mode` swaps `glm5_next` → `hy_v4`, `--sparse-indexer-topk-backend` gains `flashinfer_gvr2`
+
 ## What's New in v0.11.0.0
 
 ### 🚀 vLLM 0.34.0 Full Support

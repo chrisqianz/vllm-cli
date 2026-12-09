@@ -66,6 +66,8 @@ class CommandImporter:
         "--enable-hc-sp",
         "--enable-shm-tensor-arena",
         "--sleep-mode-offload-cudagraph",
+        # v0.35.0 additions
+        "--enable-lora-embedding-modules",
         # v0.33.0 additions
         "--monokernel",
         # v0.34.0 additions

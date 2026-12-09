@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.12.0.0] - 2026-12-09
+
+### Added
+
+- **vLLM 0.35.0 Full Support** — complete CLI argument coverage for vLLM v0.35.0 (1,709 commits from 571 contributors, 193 new)
+- **New CLI Arguments** (13, from `vllm/engine/arg_utils.py` at v0.35.0):
+  - `--async-scheduling-depth` — scheduler look-ahead depth for async scheduling on Model Runner V2 (default 2, #64145)
+  - `--dbo-schedule` — dual-batch overlap strategy (`dispatch-combine-overlap` / `all-reduce-overlap`; the latter needs TP on one node, #63483)
+  - `--pp-microbatch-min-tokens` — minimum tokens per pipeline-parallel microbatch (default 4096, #68614)
+  - `--max-async-kv-loads-per-step` — cap on async KV loads admitted per scheduler step
+  - `--data-parallel-coordinator-startup-timeout-seconds` — frontend wait for the DP coordinator ZMQ addresses (default 120)
+  - `--ec-events-config` — encoder-cache event publishing (JSON: `enable_ec_cache_events`, zmq `endpoint`, DP-rank port offset, #67030)
+  - `--encoder-cache-size` — explicit encoder cache size in bytes
+  - `--mm-shm-cache-buffer-name` — shared-memory buffer name for the multimodal shm cache
+  - `--masked-token-ids` — token IDs to mask during decoding (list)
+  - `--mamba-prefill-backend` — Mamba SSU prefill backend: `triton` (default) / `flashinfer` / `cpu` (#66938)
+  - `--max-expert-lora-rank` — separate LoRA rank cap for routed MoE expert slots (#70286)
+  - `--enable-lora-embedding-modules` — allow adapters on embedding / `lm_head` modules (#69354)
+  - `--lora-split-k-reduction` — `atomic` (default) or `kernel` for batch invariance (#70197)
+- **Parser registry & choices sync** — `spec_method` +`dfly` (Tencent HY DFly, #68296) and +`nemotron_shortcut_mtp` (#68198); `tool_call_parser` −`jamba` (Jamba model removed upstream, #68177); `kv_cache_dtype` +`mxfp4_mla` (3-bit MLA KV, notes L10); `moe_backend` +`aiter_triton_mxfp8_mxfp8` +`rdna3_int4_int8`; `all2all_backend` +`mooncake_ep` (#58375) +`alltoall_batched` +`auto`; `tokenizer_mode` +`hy_v4` (replaces `glm5_next`); `sparse_indexer_topk_backend` +`flashinfer_gvr2`
+
+### Changed
+
+- Schema bumped to **v2.12.0**: 365 arguments (13 new), 20 supported vLLM versions (0.20.0 – 0.35.0), 120 deprecated entries
+- `pyproject.toml` now allows `vllm>=0.20.0,<0.36.0`
+
+### Removed
+
+- Upstream removals marked in the schema (hidden from the argument browser, flagged by `vllm-cli import`): `--mamba-cache-mode` (#63830), `--log-config-file`, `--disable-cascade-attn`; `lm-format-enforcer` is no longer a structured-outputs choice (#69564)
+
 ## [v0.11.0.0] - 2026-11-19
 
 ### Added
