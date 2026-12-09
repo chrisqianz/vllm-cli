@@ -24,3 +24,6 @@ build/
 # Local release tooling (audit script, package builder) — kept on disk, never in git
 # (also excluded from release zips by dev/package.sh)
 dev/
+
+# Type-checker cache (created by mypy/pi-lens runs; excluded from zips)
+.mypy_cache/
