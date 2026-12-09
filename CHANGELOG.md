@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.12.0.2] - 2026-12-09
+
+### Fixed
+
+- **JSON arguments with stray quotes were forwarded to vLLM verbatim and rejected** (`vllm serve: error: argument --speculative-config/-sc: Value '{"method":"dspark",...}' cannot be converted to <function loads>`): schema args that carry JSON (`speculative_config`, `kv_transfer_config`, `compilation_config`, `hf_overrides`, …) are declared `type: string`, and `build_cli_args` forwarded any string value unchanged. If the profile value had been pasted from a shell (literal surrounding `'…'` / `"…"`) or hand-edited into `user_profiles.json` with an extra quote layer, vLLM's `optional_type(json.loads)` rejected it at argparse time. `build_cli_args` now normalizes JSON-looking scalar values (one layer of outer quotes stripped, re-serialized with `json.dumps(separators=(",", ":"))`) in the string/list/dict branches; values that are not valid JSON are still forwarded verbatim so vLLM remains the authority on genuinely malformed input. Applies to profile launches and multi-model proxy launches alike (`server/manager.py` is the only `build_cli_args` consumer).
+
 ## [v0.12.0.1] - 2026-12-09
 
 ### Fixed
@@ -901,7 +907,6 @@ result = sync_cli_args(dry_run=True, verbose=True)
 - psutil for system monitoring
 - PyYAML for configuration parsing
 
-[0.2.2]: https://github.com/Chen-zexi/vllm-cli/compare/0.2.1...v0.2.2
 [0.2.1]: https://github.com/Chen-zexi/vllm-cli/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/Chen-zexi/vllm-cli/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/Chen-zexi/vllm-cli/compare/0.1.0...0.1.1

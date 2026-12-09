@@ -220,6 +220,48 @@ class ConfigManager:
             logger.error(f"Error during compatibility validation: {e}")
             return False, [f"Compatibility validation error: {e}"]
 
+    # Arguments such as --speculative-config are parsed on the vLLM side with
+    # json.loads (arg_utils.py: optional_type(json.loads)) even though the local
+    # schema declares them as "string". When a value is stored as a string that
+    # carries literal shell quotes (e.g. pasted '{"method": ...}' into the edit
+    # prompt, or hand-edited into user_profiles.json), forwarding it verbatim
+    # makes vLLM's argparse reject it with
+    # "Value '...' cannot be converted to <function loads>".
+    # _normalize_json_arg repairs those values so the emitted argv is JSON.
+    _JSON_QUOTE_CHARS = "\"'"
+
+    def _normalize_json_arg(self, arg_name: str, value: Any) -> str:
+        """Return a CLI-safe string for a scalar arg that may hold JSON.
+
+        A value that looks like JSON (optionally wrapped in one layer of
+        literal single/double quotes) is re-serialized with json.dumps so the
+        argument always reaches vLLM as parseable JSON. Anything that is not
+        valid JSON is forwarded unchanged so vLLM remains the authority on
+        genuinely malformed input.
+        """
+        text = str(value)
+        candidate = text.strip()
+        if (
+            len(candidate) >= 2
+            and candidate[0] == candidate[-1]
+            and candidate[0] in self._JSON_QUOTE_CHARS
+        ):
+            candidate = candidate[1:-1].strip()
+        if not candidate.startswith(("{", "[")):
+            return text
+        try:
+            parsed = json.loads(candidate)
+        except ValueError:
+            logger.warning(
+                f"Argument {arg_name} looks like JSON but is not parseable; "
+                f"forwarding verbatim"
+            )
+            return text
+        if isinstance(value, str) and candidate == text:
+            # Already a clean JSON string - keep the user's exact text.
+            return text
+        return json.dumps(parsed, separators=(",", ":"))
+
     def build_cli_args(self, config: Dict[str, Any]) -> List[str]:
         """
         Build command-line arguments from a configuration dictionary.
@@ -334,17 +376,17 @@ class ConfigManager:
                 if isinstance(value, dict):
                     args.extend([cli_flag, json.dumps(value)])
                 else:
-                    args.extend([cli_flag, str(value)])
+                    args.extend([cli_flag, self._normalize_json_arg(arg_name, value)])
             elif arg_type == "list":
                 if isinstance(value, list):
                     args.extend([cli_flag, ",".join(str(v) for v in value)])
                 elif isinstance(value, str):
-                    args.extend([cli_flag, value])
+                    args.extend([cli_flag, self._normalize_json_arg(arg_name, value)])
             elif arg_type == "dict":
                 if isinstance(value, dict):
                     args.extend([cli_flag, json.dumps(value)])
                 elif isinstance(value, str):
-                    args.extend([cli_flag, value])
+                    args.extend([cli_flag, self._normalize_json_arg(arg_name, value)])
             else:
                 logger.warning(f"Unknown argument type for {arg_name}: {arg_type}")
 

@@ -28,6 +28,13 @@ A command-line interface tool for serving Large Language Models using vLLM. Prov
 
 **Quick Links:** [📖 Docs](#documentation) | [🚀 Quick Start](#quick-start) | [📸 Screenshots](docs/screenshots.md) | [📘 Usage Guide](docs/usage-guide.md) | [❓ Troubleshooting](docs/troubleshooting.md) | [🗺️ Roadmap](docs/roadmap.md)
 
+## What's New in v0.12.0.2
+
+### 🩹 Quoted JSON arguments no longer break server startup
+
+- **`Value '{"method":"dspark",...}' cannot be converted to <function loads>` is fixed**: profiles whose JSON arguments (`--speculative-config`, `--kv-transfer-config`, `--compilation-config`, `--hf-overrides`, …) had been pasted or hand-edited with an extra layer of quotes (`'{...}'`) were forwarded to vLLM verbatim and rejected by its `json.loads` parser. `build_cli_args` now repairs JSON-looking values (strips one layer of stray quotes, re-serializes) for both profile launches and multi-model proxy launches.
+- Non-JSON strings are still passed through untouched, and genuinely malformed JSON is left to vLLM so its error stays authoritative.
+
 ## What's New in v0.12.0.1
 
 ### 🩹 Import now survives JSON values
