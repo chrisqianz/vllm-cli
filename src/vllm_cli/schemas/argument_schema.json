@@ -1,5 +1,5 @@
 {
-  "version": "2.12.0",
+  "version": "2.12.1",
   "description": "vLLM CLI argument schema (synced against vLLM v0.35.0 source)",
   "arguments": {
     "model": {
@@ -1245,22 +1245,19 @@
     "kv_offloading_size": {
       "type": "float",
       "category": "performance",
-      "description": "KV cache offloading buffer size in GiB (vLLM 0.20+)",
+      "description": "KV cache offloading buffer size in GiB",
       "default": null,
       "cli_flag": "--kv-offloading-size",
       "validation": {
         "min": 0
       },
       "importance": "medium",
-      "hint": "Enables KV cache offloading to CPU. Total buffer summed across all TP ranks when TP > 1.",
-      "deprecated": true,
-      "deprecation_note": "Argument no longer in vLLM source",
-      "removed_from_cli_in": "v0.22.0"
+      "hint": "Enables KV cache offloading to CPU. Total buffer summed across all TP ranks when TP > 1."
     },
     "kv_offloading_backend": {
       "type": "choice",
       "category": "performance",
-      "description": "Backend for KV cache offloading (vLLM 0.20+)",
+      "description": "Backend for KV cache offloading",
       "default": "native",
       "cli_flag": "--kv-offloading-backend",
       "choices": [
@@ -1268,10 +1265,7 @@
         "lmcache"
       ],
       "importance": "low",
-      "hint": "Only active when kv_offloading_size is set. 'native' uses vLLM CPU offloading, 'lmcache' uses LMCache.",
-      "deprecated": true,
-      "deprecation_note": "Argument no longer in vLLM source",
-      "removed_from_cli_in": "v0.22.0"
+      "hint": "Only active when --kv-offloading-size is set. native = vLLM built-in CPU offload, lmcache = LMCache."
     },
     "kv_cache_dtype_skip_layers": {
       "type": "string",
@@ -1851,19 +1845,16 @@
     "offload_backend": {
       "type": "choice",
       "category": "advanced",
-      "description": "Offload backend for model weights (vLLM 0.20+)",
+      "description": "Offload backend for model weights",
       "default": null,
       "cli_flag": "--offload-backend",
       "choices": [
+        "auto",
         "uva",
-        "prefetch",
-        null
+        "prefetch"
       ],
-      "importance": "low",
-      "hint": "Controls how model weights are offloaded to CPU",
-      "deprecated": true,
-      "deprecation_note": "Argument no longer in vLLM source",
-      "removed_from_cli_in": "v0.22.0"
+      "importance": "medium",
+      "hint": "auto: prefetch if --offload-group-size>0 else uva if --cpu-offload-gb>0"
     },
     "cpu_offload_params": {
       "type": "string",
@@ -1877,44 +1868,35 @@
     "offload_group_size": {
       "type": "integer",
       "category": "advanced",
-      "description": "Offload group size (vLLM 0.20+)",
+      "description": "Number of layers per offload group (enables prefetch backend)",
       "default": null,
       "cli_flag": "--offload-group-size",
       "validation": {
         "min": 1
       },
-      "importance": "low",
-      "deprecated": true,
-      "deprecation_note": "Argument no longer in vLLM source",
-      "removed_from_cli_in": "v0.22.0"
+      "importance": "low"
     },
     "offload_num_in_group": {
       "type": "integer",
       "category": "advanced",
-      "description": "Number of layers in each offload group (vLLM 0.20+)",
+      "description": "Layers offloaded to CPU in each group of offload_group_size",
       "default": null,
       "cli_flag": "--offload-num-in-group",
       "validation": {
         "min": 1
       },
-      "importance": "low",
-      "deprecated": true,
-      "deprecation_note": "Argument no longer in vLLM source",
-      "removed_from_cli_in": "v0.22.0"
+      "importance": "low"
     },
     "offload_prefetch_step": {
       "type": "integer",
       "category": "advanced",
-      "description": "Prefetch steps for offloading (vLLM 0.20+)",
+      "description": "Layers prefetched ahead of compute (<= offload_num_in_group)",
       "default": null,
       "cli_flag": "--offload-prefetch-step",
       "validation": {
         "min": 0
       },
-      "importance": "low",
-      "deprecated": true,
-      "deprecation_note": "Argument no longer in vLLM source",
-      "removed_from_cli_in": "v0.22.0"
+      "importance": "low"
     },
     "offload_params": {
       "type": "string",
