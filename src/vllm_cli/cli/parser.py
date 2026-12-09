@@ -643,3 +643,9 @@ def _add_import_parser(subparsers) -> None:
         type=str,
         help="Read command from a file instead of command line argument",
     )
+
+    import_parser.add_argument(
+        "--stdin",
+        action="store_true",
+        help="Read command from standard input (echo 'vllm serve ...' | vllm-cli import --stdin)",
+    )

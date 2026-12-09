@@ -28,6 +28,21 @@ A command-line interface tool for serving Large Language Models using vLLM. Prov
 
 **Quick Links:** [📖 Docs](#documentation) | [🚀 Quick Start](#quick-start) | [📸 Screenshots](docs/screenshots.md) | [📘 Usage Guide](docs/usage-guide.md) | [❓ Troubleshooting](docs/troubleshooting.md) | [🗺️ Roadmap](docs/roadmap.md)
 
+## What's New in v0.12.0.1
+
+### 🩹 Import now survives JSON values
+
+- **`vllm-cli import` fixed for `--speculative-config '{...}'` style commands**: the tokenizer was double-unquoting, so embedded JSON lost its quotes and landed in the profile as a corrupted string instead of a real config dict. Values now keep their quoting until parsed (`posix=False` + explicit unquote), covering `--speculative-config`, `--kv-transfer-config`, `--compilation-config`, …
+- **`--stdin` actually works**: the help text advertised `echo '…' | vllm-cli import --stdin`, but the flag was never wired up. Piping is now the safest way to import commands containing quotes:
+
+```bash
+vllm-cli import --stdin --name Inkling-2-Mini <<'EOF'
+vllm serve /home/models/Inkling-2-Mini \
+  --reasoning-parser inkling \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
+EOF
+```
+
 ## What's New in v0.12.0.0
 
 ### 🚀 vLLM 0.35.0 Full Support

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.12.0.1] - 2026-12-09
+
+### Fixed
+
+- **`vllm-cli import` corrupted embedded JSON values** (`--speculative-config '{"method":"dspark",...}'`, `--kv-transfer-config`, `--compilation-config`, …): `_tokenize` used `shlex.split` in POSIX mode, which stripped the JSON's double quotes a second time (the shell had already unquoted the argument once), so `json.loads` failed and the value was stored as a `{method:dspark,...}` string instead of a dict. Tokenization now uses `posix=False` with explicit per-token quote stripping (`_strip_outer_quotes`), preserving JSON through to `_parse_value`.
+- **`vllm-cli import --stdin` was documented but never implemented**: added the `--stdin` flag to the parser and wired `sys.stdin.read()` in `handle_import`, making heredoc/pipe input the quoting-safe way to import commands containing JSON.
+
 ## [v0.12.0.0] - 2026-12-09
 
 ### Added

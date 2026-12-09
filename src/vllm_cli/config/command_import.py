@@ -157,12 +157,25 @@ class CommandImporter:
         return command.strip()
 
     def _tokenize(self, command: str) -> List[str]:
-        """Tokenize command while preserving quoted strings."""
+        """Tokenize command while preserving quotes (JSON-safe).
+
+        posix=False keeps quote characters inside tokens so embedded JSON
+        values (e.g. --speculative-config '{"method":"dspark"}') survive
+        tokenization; quotes are removed per-token later in _parse_value /
+        positional handling instead of by shlex.
+        """
         try:
-            return shlex.split(command)
+            return shlex.split(command, posix=False)
         except ValueError:
             # Fallback: simple split
             return command.split()
+
+    @staticmethod
+    def _strip_outer_quotes(token: str) -> str:
+        """Remove one layer of matching outer single/double quotes."""
+        if len(token) >= 2 and token[0] == token[-1] and token[0] in ("'", '"'):
+            return token[1:-1]
+        return token
 
     def _parse_tokens(self, tokens: List[str]) -> Dict[str, Any]:
         """Parse token list into structured configuration."""
@@ -202,7 +215,7 @@ class CommandImporter:
             else:
                 # Positional argument (model name)
                 if model is None:
-                    model = token
+                    model = self._strip_outer_quotes(token)
 
             i += 1
 
@@ -242,6 +255,7 @@ class CommandImporter:
             pass
 
         # JSON (for config dicts)
+        value = self._strip_outer_quotes(value)
         if value.startswith("{") or value.startswith("["):
             try:
                 return json.loads(value)

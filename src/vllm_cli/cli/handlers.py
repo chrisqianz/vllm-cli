@@ -8,6 +8,7 @@ serve, info, models, status, and stop operations.
 
 import argparse
 import logging
+import sys
 from typing import Any, Dict
 
 from rich.console import Console
@@ -2043,6 +2044,9 @@ def handle_import(args: argparse.Namespace) -> bool:
                     )
                 )
                 return False
+
+        if getattr(args, 'stdin', False):
+            command = sys.stdin.read().strip()
 
         if not command:
             console.print(
