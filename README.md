@@ -291,7 +291,40 @@ vllm-cli import 'vllm serve model --flag value' --preview
 
 # From file
 vllm-cli import --file command.txt
+
+# From stdin (no shell quoting to fight with)
+echo 'vllm serve model --flag value' | vllm-cli import --stdin
 ```
+
+#### Quoting commands that contain JSON
+
+Flags such as `--speculative-config`, `--kv-transfer-config` and `--compilation-config`
+take a JSON value, so the shell sees nested quotes. Pick whichever quoting style you
+prefer — all three reach the parser intact:
+
+```bash
+# 1. Single quotes outside (recommended): the whole command becomes one argument,
+#    the JSON's double quotes pass through verbatim. Only fails if the JSON itself
+#    contains a single quote (then use option 2 or 3).
+vllm-cli import 'vllm serve meta-llama/Llama-3.1-8B-Instruct \
+  --speculative-config {"method":"dspark","num_speculative_tokens":7}' --name dspark
+
+# 2. Double quotes outside: escape every " inside the JSON as \".
+#    Beware: $ and backticks still expand inside double quotes.
+vllm-cli import "vllm serve meta-llama/Llama-3.1-8B-Instruct \
+  --speculative-config '{\"method\":\"dspark\",\"num_speculative_tokens\":7}'" --name dspark
+
+# 3. Heredoc via --stdin: nothing to escape at all, safest for copy-pasted commands.
+vllm-cli import --stdin --name dspark <<'EOF'
+vllm serve meta-llama/Llama-3.1-8B-Instruct \
+  --speculative-config '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
+EOF
+```
+
+> Anti-pattern to avoid: `'… --speculative-config '{"a":1,"b":2}''` — bash single quotes
+> cannot nest, so the JSON closes the quote and gets brace-expanded/split by the shell
+> before vllm-cli ever sees it (an argparse "unrecognized arguments" error). The three
+> options above are the supported ways.
 
 Supports:
 - Standard CLI flags (`--flag value`, `--boolean-flag`)
