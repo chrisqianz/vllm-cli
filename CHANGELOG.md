@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.12.0.3] - 2026-12-09
+
+### Fixed
+
+- **`vllm-cli import` still mangled JSON values when the whole command was wrapped in double quotes** (`vllm-cli import "vllm serve model --speculative-config {\"method\":\"dspark\"}"`): bash strips the JSON's inner double quotes before the importer ever sees the command, so the value arrived as `{method:dspark}` (or, with nested single quotes, was split on spaces and only the last fragment survived, e.g. `"{"`). The importer now (a) re-joins a JSON value that tokenization left unbalanced (`_collect_value`, stopping at the next `--flag` and capped at 32 tokens), (b) re-quotes shell-stripped JSON (`_fixup_json`: bare keys/values quoted, numbers/`true`/`false`/`null` preserved, applied only when no `"` remains so valid JSON is never rewritten), and (c) warns with a pointer to the quoting-safe `vllm-cli import --stdin` heredoc form when a value cannot be repaired. `ConfigManager._normalize_json_arg` applies the same repair at server start, so profiles created by earlier versions start after upgrading without re-importing. Affects all JSON-shaped arguments (`--speculative-config`, `--kv-transfer-config`, `--compilation-config`, `--hf-overrides`, …).
+
 ## [v0.12.0.2] - 2026-12-09
 
 ### Fixed

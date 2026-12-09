@@ -28,6 +28,13 @@ A command-line interface tool for serving Large Language Models using vLLM. Prov
 
 **Quick Links:** [📖 Docs](#documentation) | [🚀 Quick Start](#quick-start) | [📸 Screenshots](docs/screenshots.md) | [📘 Usage Guide](docs/usage-guide.md) | [❓ Troubleshooting](docs/troubleshooting.md) | [🗺️ Roadmap](docs/roadmap.md)
 
+## What's New in v0.12.0.3
+
+### 🩹 Double-quoted `import` commands with JSON now work too
+
+- **The last quoting hole in `vllm-cli import` is closed**: wrapping the whole command in double quotes (`vllm-cli import "vllm serve model --speculative-config {\"method\":…}"`) let bash strip the JSON's inner quotes before the importer saw it, storing fragments like `{method:dspark}` or `"{"`. The importer now re-joins values split by the shell and re-quotes shell-stripped JSON, and server startup repairs profiles created by earlier versions, so they launch without re-importing.
+- Prefer the quoting-safe heredoc for copy-pasted commands: `vllm-cli import --stdin --name X <<'EOF' … EOF`.
+
 ## What's New in v0.12.0.2
 
 ### 🩹 Quoted JSON arguments no longer break server startup

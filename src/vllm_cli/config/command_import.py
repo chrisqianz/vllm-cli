@@ -109,8 +109,12 @@ class CommandImporter:
     @property
     def schema(self) -> dict:
         if self._schema is None:
-            with open(self.schema_path) as f:
-                self._schema = json.load(f)
+            try:
+                with open(self.schema_path) as f:
+                    self._schema = json.load(f)
+            except (OSError, json.JSONDecodeError) as e:
+                logger.error(f"Failed to load argument schema from {self.schema_path}: {e}")
+                self._schema = {}
         return self._schema
 
     @property
@@ -177,6 +181,105 @@ class CommandImporter:
             return token[1:-1]
         return token
 
+    @staticmethod
+    def _looks_like_json_open(token: str) -> bool:
+        """True when a token starts an (unterminated) JSON object/array."""
+        first = token.lstrip("'\"")
+        return first.startswith(("{", "["))
+
+    @staticmethod
+    def _brackets_balanced(text: str) -> bool:
+        """Brace/bracket balance ignoring quoted regions; also false when a JSON
+        double-quoted string is still open (uneven \") — that means the value
+        continues into the next token.
+        """
+        depth = 0
+        in_str = False
+        escaped = False
+        for ch in text:
+            if escaped:
+                escaped = False
+                continue
+            if in_str:
+                if ch == "\\\\":
+                    escaped = True
+                elif ch == '"':
+                    in_str = False
+                continue
+            if ch == '"':
+                in_str = True
+            elif ch in "{[":
+                depth += 1
+            elif ch in "}]":
+                depth -= 1
+                if depth < 0:
+                    return True
+        return depth == 0 and not in_str
+
+    @staticmethod
+    def _fixup_json(text: str) -> str:
+        """Repair JSON whose string quotes were stripped by the shell.
+
+        Handles the common failure where ``--speculative-config '{"a":1}'`` was
+        double-quoted (or unquoted) so bash dropped the inner double quotes and
+        brace-expanded nothing, leaving ``{a:1,b:2}``. Quote bare keys/string
+        values and normalize Python-style literals. Returns the input unchanged
+        when no fix is applicable.
+        """
+        if not text or text[0] not in "{[" or '"' in text:
+            return text
+        # Bare key/string before a colon or comma: [A-Za-z_][\w.-]*
+        fixed = re.sub(
+            r'([\{\[,]\s*)([A-Za-z_][A-Za-z0-9_.\-]*)(\s*:)',
+            r'\1"\2"\3',
+            text,
+        )
+        # Bare value before a comma/closing bracket (skip numbers/true/false/null)
+        fixed = re.sub(
+            r'([\[,:])([A-Za-z_][A-Za-z0-9_.\-]*)(?=[\s\],}])',
+            lambda m: m.group(1) + (m.group(2) if m.group(2) in ("true", "false", "null") else '"' + m.group(2) + '"'),
+            fixed,
+        )
+        return fixed
+
+    def _collect_value(self, tokens: list[str], start: int) -> tuple:
+        """Join tokens until the value starting at ``start`` is a balanced JSON
+        blob (or a single plain token).
+
+        A shell that already expanded the JSON (nested/omitted quotes) splits it
+        on spaces into several tokens; shlex posix=False also leaves the leading
+        quote of a mixed-quoted token behind. Re-joining on single spaces is
+        loss-free for JSON — legal JSON has no significant spaces inside
+        strings/keys — and lets _parse_value's json.loads see the whole object.
+        """
+        token = tokens[start]
+        stripped = self._strip_outer_quotes(token)
+        if not self._looks_like_json_open(stripped):
+            return token, start + 1
+        if self._brackets_balanced(stripped):
+            # Single token that already parses (or fails) as a whole JSON blob.
+            # Only keep consuming while it is not yet valid JSON: a leading
+            # quote of a mixed-quoted token makes the naive balance check lie,
+            # while _parse_value would parse the same text fine after stripping.
+            try:
+                json.loads(stripped)
+                return token, start + 1
+            except json.JSONDecodeError:
+                pass
+        joined = token
+        i = start + 1
+        # Stop before swallowing a following option flag once the blob is
+        # unterminated (e.g. shell ate the quotes), and cap the join window.
+        while (
+            i < len(tokens)
+            and i - start <= 32
+            and not tokens[i].startswith("--")
+            and not self._brackets_balanced(self._strip_outer_quotes(joined))
+        ):
+            joined = joined + " " + tokens[i]
+            i += 1
+        return joined, i
+
     def _parse_tokens(self, tokens: List[str]) -> Dict[str, Any]:
         """Parse token list into structured configuration."""
         config = {}
@@ -205,11 +308,11 @@ class CommandImporter:
                 else:
                     # Standard flag with value
                     if i + 1 < len(tokens):
-                        i += 1
+                        value_token, next_i = self._collect_value(tokens, i + 1)
                         config_key = self._resolve_flag(token)
                         if config_key:
-                            value = self._parse_value(tokens[i], config_key)
-                            config[config_key] = value
+                            config[config_key] = self._parse_value(value_token, config_key)
+                        i = next_i - 1
                     else:
                         logger.warning(f"Missing value for {token}")
             else:
@@ -261,6 +364,24 @@ class CommandImporter:
                 return json.loads(value)
             except json.JSONDecodeError:
                 pass
+            fixed = self._fixup_json(value)
+            if fixed != value:
+                try:
+                    parsed = json.loads(fixed)
+                except json.JSONDecodeError:
+                    parsed = None
+                if parsed is not None:
+                    logger.warning(
+                        f"Repaired unquoted JSON for {config_key}: {value[:60]!r} "
+                        f"-> {json.dumps(parsed, ensure_ascii=False)[:80]}"
+                    )
+                    return parsed
+            logger.warning(
+                f"Value for {config_key} looks like JSON but is not parseable: "
+                f"{value[:80]!r}. The shell most likely stripped the quotes — "
+                f"re-import with: vllm-cli import --stdin --name <name> <<'EOF' "
+                f"(heredoc keeps JSON quoting intact)."
+            )
 
         # String
         return value

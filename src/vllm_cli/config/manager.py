@@ -252,11 +252,26 @@ class ConfigManager:
         try:
             parsed = json.loads(candidate)
         except ValueError:
+            # Same shell-stripped-quotes repair the importer applies, so profiles
+            # created by older versions still start (e.g. {method:dspark,n:7}).
+            from .command_import import CommandImporter
+
+            fixed = CommandImporter._fixup_json(candidate)
+            try:
+                parsed = json.loads(fixed) if fixed != candidate else None
+            except ValueError:
+                parsed = None
+            if parsed is None:
+                logger.warning(
+                    f"Argument {arg_name} looks like JSON but is not parseable; "
+                    f"forwarding verbatim"
+                )
+                return text
             logger.warning(
-                f"Argument {arg_name} looks like JSON but is not parseable; "
-                f"forwarding verbatim"
+                f"Repaired non-standard JSON for {arg_name} at launch: "
+                f"{candidate[:60]!r} -> {json.dumps(parsed, ensure_ascii=False)[:80]}"
             )
-            return text
+            return json.dumps(parsed, separators=(",", ":"))
         if isinstance(value, str) and candidate == text:
             # Already a clean JSON string - keep the user's exact text.
             return text
