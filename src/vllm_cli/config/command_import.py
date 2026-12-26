@@ -60,6 +60,10 @@ class CommandImporter:
         "--calculate-kv-scales",
         "--enable-mamba-cache-stochastic-rounding",
         "--swa-bounded-replay",
+        # v0.36.0 additions
+        "--enable-prefill-hold",
+        "--mm-encoder-fp8-scale-save-every-wrap",
+        "--release-weight-page-cache",
         "--enable-mamba-shared-prefix-checkpoint",
         "--long-prefill-token-threshold-adaptive",
         # v0.32.0 additions

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.13.0.0] - 2026-12-26
+
+### Added
+
+- **vLLM 0.36.0 Full Support** — complete CLI argument coverage for vLLM v0.36.0 (1,055 commits from 427 contributors, 107 new). Serve-flag diff 0.35.0 → 0.36.0 is exactly 7 new flags and 0 removals; no new `Literal` choices are CLI-visible (the other config-class fields added upstream are JSON-only).
+- **New CLI Arguments** (7, from `vllm/engine/arg_utils.py` at v0.36.0):
+  - `--all2all-timeout-seconds` — GPU kernel timeout for all2all dispatch/combine (min 1, max 86400). `nixl_ep` masks the peer at 30 s; `deepep_v2` / `flashinfer_nvlink_one_sided` trap and crash the admitted prompt.
+  - `--enable-prefill-hold` — hold prefills across data-parallel MoE ranks and release them together (DP MoE only; incompatible with `--prefill-schedule-interval`).
+  - `--prefill-hold-ttft-weight` (default 1.0) / `--prefill-hold-max-wait` (default 1.0 s) — tuning for `--enable-prefill-hold`: higher weight holds less (favouring TTFT), lower holds longer (favouring ITL); max-wait is the backstop.
+  - `--mm-encoder-fp8-scale-save-every-wrap` — rewrite the FP8 scale file on every amax-history wrap (only with `--mm-encoder-fp8-scale-save-path`).
+  - `--release-weight-page-cache` — drop checkpoint files from the OS page cache after all workers loaded the weights (frees host memory for KV cache / other processes).
+  - `--model-share-config` (JSON) — Fast Start: copy weights from live peer vLLM engines instead of reading from disk (`peers`, `ranks_per_node`, `export`, `port` default 29700, `token_file` mode 0600 recommended, `token`, `fallback` default `true`)
+- **Parser registries sync** — `tool_call_parser` and `reasoning_parser` both gain `ergo` and `qwen4` (Amazon-FMR Ergo, Qwen4 MoE; registry sources `vllm/tool_parsers/__init__.py`, `vllm/reasoning/__init__.py`).
+
+### Changed
+
+- Schema bumped to **v2.13.0**: 372 arguments (7 new), 21 supported vLLM versions (0.20.0 – 0.36.0), 114 deprecated entries
+- `pyproject.toml` now allows `vllm>=0.20.0,<0.37.0`
+
+### Fixed
+
+- **Offload arguments were still flagged as removed in v0.22.0** (schema 2.12.1, commit `3391f81`): `--offload-backend`, `--offload-group-size`, `--offload-num-in-group`, `--offload-prefetch-step`, `--kv-offloading-size` and `--kv-offloading-backend` had been reintroduced upstream in the 0.25/0.26 cycle but kept `deprecated: true` + `removed_from_cli_in: v0.22.0`. They are live `add_argument` calls in v0.36.0. The `offload_backend` choices now include `auto` (the upstream default).
+
+### Notes
+
+- No CLI removals in v0.36.0. `--chat-template` is still registered via `get_kwargs(FrontendArgs)` in `vllm/entrypoints/common/cli_args.py` (LLM-only deprecation, #73329); `--video-pruning-rate` still exists in `multimodal_kwargs` (positive values now refused by the Rust frontend, #73036).
+- Upstream breaking changes that affect behaviour only: legacy `gptq_gemm` / `ExllamaLinearKernel` replaced by Humming (#73517); gRPC `Render` service removed from the Rust frontend (#71801); EPLB + LoRA now fails fast at startup (#72374); `prefix_cache_retention_interval` restricted to `0`/`None` for Mamba models (#72081).
+
 ## [v0.12.0.3] - 2026-12-09
 
 ### Fixed

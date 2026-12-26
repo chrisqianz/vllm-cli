@@ -86,6 +86,9 @@ TOOL_PARSER_NAME_MAP = {
     "musespark": "musespark",
     "ripple": "ripple",
     "zaya": "zaya",
+    # v0.36.0 additions
+    "ergo": "ergo",
+    "qwen4": "qwen4",
     "zaya_xml": "zaya_xml",
 }
 
@@ -124,6 +127,9 @@ REASONING_PARSER_NAME_MAP = {
     "k2_horizon": "k2_horizon",
     # v0.31.0 additions
     "granite_thinking_parser": "granite_thinking_parser",
+    # v0.36.0 additions
+    "ergo": "ergo",
+    "qwen4": "qwen4",
     # v0.32.0 additions
     "hf": "hf",
     "minicpmv": "minicpmv",

@@ -28,6 +28,15 @@ A command-line interface tool for serving Large Language Models using vLLM. Prov
 
 **Quick Links:** [📖 Docs](#documentation) | [🚀 Quick Start](#quick-start) | [📸 Screenshots](docs/screenshots.md) | [📘 Usage Guide](docs/usage-guide.md) | [❓ Troubleshooting](docs/troubleshooting.md) | [🗺️ Roadmap](docs/roadmap.md)
 
+## What's New in v0.13.0.0
+
+### 🚀 vLLM 0.36.0 Full Support
+
+- **7 new CLI arguments**: `--all2all-timeout-seconds`, `--enable-prefill-hold` + `--prefill-hold-ttft-weight` / `--prefill-hold-max-wait`, `--mm-encoder-fp8-scale-save-every-wrap`, `--release-weight-page-cache`, `--model-share-config` (Fast Start, weight sharing between live engines)
+- **Parser registries**: `ergo` and `qwen4` added to both `--tool-call-parser` and `--reasoning-parser`
+- **Offload arguments un-deprecated**: `--offload-backend`, `--offload-group-size`, `--offload-num-in-group`, `--offload-prefetch-step`, `--kv-offloading-size` and `--kv-offloading-backend` were wrongly still flagged as removed in v0.22.0 — they are live again, and `--offload-backend` now offers `auto`.
+- Schema **v2.13.0: 372 arguments** (7 new), 64 tool parsers, 47 reasoning parsers. No CLI removals in v0.36.0.
+
 ## What's New in v0.12.0.3
 
 ### 🩹 Double-quoted `import` commands with JSON now work too

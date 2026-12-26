@@ -1,6 +1,6 @@
 {
-  "version": "2.12.1",
-  "description": "vLLM CLI argument schema (synced against vLLM v0.35.0 source)",
+  "version": "2.13.0",
+  "description": "vLLM CLI argument schema (synced against vLLM v0.36.0 source)",
   "arguments": {
     "model": {
       "type": "string",
@@ -845,6 +845,8 @@
         "ripple",
         "zaya",
         "musespark",
+        "ergo",
+        "qwen4",
         null
       ],
       "importance": "high",
@@ -1119,6 +1121,8 @@
         "ripple",
         "zaya",
         "zaya_xml",
+        "ergo",
+        "qwen4",
         null
       ],
       "importance": "high",
@@ -4298,6 +4302,87 @@
       "importance": "low",
       "hint": "vLLM #68614 PP microbatch balancing",
       "new_in": "v0.35.0"
+    },
+    "all2all_timeout_seconds": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "GPU kernel timeout (seconds) for all2all dispatch and combine (vLLM 0.36.0+)",
+      "cli_flag": "--all2all-timeout-seconds",
+      "validation": {
+        "min": 1,
+        "max": 86400
+      },
+      "importance": "low",
+      "hint": "If a rank waits longer than this for a peer during dispatch/combine: nixl_ep masks the peer (built-in 30s), deepep_v2/flashinfer_nvlink_one_sided trap and crash the admitted prompt. Set a long timeout for long prompts.",
+      "new_in": "v0.36.0"
+    },
+    "enable_prefill_hold": {
+      "type": "boolean",
+      "category": "scheduling",
+      "description": "Hold prefills across data-parallel MoE ranks and release them together (vLLM 0.36.0+)",
+      "default": false,
+      "cli_flag": "--enable-prefill-hold",
+      "importance": "low",
+      "hint": "Requires data parallelism on a MoE model; cannot be combined with --prefill-schedule-interval; performs a per-step DP CPU all-reduce (overriding --dp-sync-interval).",
+      "new_in": "v0.36.0"
+    },
+    "prefill_hold_ttft_weight": {
+      "type": "float",
+      "category": "scheduling",
+      "description": "Weight of waiting requests' TTFT against running decodes' stall time under --enable-prefill-hold (vLLM 0.36.0+)",
+      "default": 1.0,
+      "cli_flag": "--prefill-hold-ttft-weight",
+      "validation": {
+        "min": 0.0,
+        "exclusiveMin": true
+      },
+      "importance": "low",
+      "hint": "Main control of how long prefills are held. Higher holds less (favouring TTFT), lower holds longer (favouring ITL).",
+      "new_in": "v0.36.0"
+    },
+    "prefill_hold_max_wait": {
+      "type": "float",
+      "category": "scheduling",
+      "description": "Longest a hold under --enable-prefill-hold may last, in seconds (vLLM 0.36.0+)",
+      "default": 1.0,
+      "cli_flag": "--prefill-hold-max-wait",
+      "validation": {
+        "min": 0.0,
+        "exclusiveMin": true
+      },
+      "importance": "low",
+      "hint": "Backstop only; holds usually end sooner via --prefill-hold-ttft-weight.",
+      "new_in": "v0.36.0"
+    },
+    "mm_encoder_fp8_scale_save_every_wrap": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Rewrite the FP8 scale file every time the amax history wraps (vLLM 0.36.0+)",
+      "default": false,
+      "cli_flag": "--mm-encoder-fp8-scale-save-every-wrap",
+      "importance": "low",
+      "hint": "Only with --mm-encoder-fp8-scale-save-path; otherwise the file ends with the last window's scales (e.g. evaluation after warm-up).",
+      "new_in": "v0.36.0"
+    },
+    "release_weight_page_cache": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Drop checkpoint files from the OS page cache after all workers loaded the weights (vLLM 0.36.0+)",
+      "default": false,
+      "cli_flag": "--release-weight-page-cache",
+      "importance": "low",
+      "hint": "posix_fadvise(POSIX_FADV_DONTNEED) on every file, including speculative drafter loads and after each disk reload. Local files only. Frees host memory for KV cache / other processes.",
+      "new_in": "v0.36.0"
+    },
+    "model_share_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Configuration for copying weights from live peer vLLM engines (vLLM 0.36.0+)",
+      "default": null,
+      "cli_flag": "--model-share-config",
+      "importance": "low",
+      "hint": "JSON (Fast Start, #73272): peers (host:base_port list), ranks_per_node, export, port (default 29700), token_file (mode 0600 recommended), token, fallback (default true). token and token_file are mutually exclusive.",
+      "new_in": "v0.36.0"
     }
   },
   "vllm_versions_supported": [
@@ -4320,10 +4405,11 @@
     "0.32.0",
     "0.33.0",
     "0.34.0",
-    "0.35.0"
+    "0.35.0",
+    "0.36.0"
   ],
-  "last_synced_version": "v0.35.0",
-  "deprecated_count": 120,
+  "last_synced_version": "v0.36.0",
+  "deprecated_count": 114,
   "new_in_v022_count": 52,
   "new_in_v024_count": 60,
   "new_in_v025_count": 14,
@@ -4334,5 +4420,6 @@
   "new_in_v032_count": 4,
   "new_in_v033_count": 4,
   "new_in_v034_count": 6,
-  "new_in_v035_count": 13
+  "new_in_v035_count": 13,
+  "new_in_v036_count": 7
 }
