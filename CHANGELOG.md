@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.13.0.1] - 2026-12-26
+
+### Fixed
+
+- **`--linear-backend` choices still listed `exllama`** — removed in vLLM v0.36.0 (PR #73517, `ExllamaLinearKernel` / `gptq_gemm` replaced by Humming). The schema offered a value vLLM now rejects; `linear_backend` choices now match the 0.36.0 `LinearBackend` Literal exactly. Note: the replacement is about coverage (group sizes 16/256/512/1024, fp16/bf16) and accuracy (rel. error 3e-4–5e-4 vs 1e-3–4e-3 for Exllama), not a blanket speed-up — upstream reports Humming faster than Exllama at M ≤ 1024 and within ~5% at M = 4096.
+
 ## [v0.13.0.0] - 2026-12-26
 
 ### Added

@@ -28,6 +28,12 @@ A command-line interface tool for serving Large Language Models using vLLM. Prov
 
 **Quick Links:** [📖 Docs](#documentation) | [🚀 Quick Start](#quick-start) | [📸 Screenshots](docs/screenshots.md) | [📘 Usage Guide](docs/usage-guide.md) | [❓ Troubleshooting](docs/troubleshooting.md) | [🗺️ Roadmap](docs/roadmap.md)
 
+## What's New in v0.13.0.1
+
+### 🔧 Schema fix
+
+- `--linear-backend` no longer offers `exllama` — vLLM 0.36.0 removed it (Humming now replaces `gptq_gemm` / `ExllamaLinearKernel`, #73517). Choices now match the upstream `LinearBackend` Literal exactly.
+
 ## What's New in v0.13.0.0
 
 ### 🚀 vLLM 0.36.0 Full Support

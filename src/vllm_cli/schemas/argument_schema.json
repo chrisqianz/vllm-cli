@@ -2439,14 +2439,13 @@
         "machete",
         "fbgemm",
         "conch",
-        "exllama",
         "emulation",
         "xpu",
         "xpu_woq"
       ],
       "importance": "high",
       "added_in": "v0.22.0",
-      "hint": "v0.28.0: added b12x, deep_gemm, torch, machete, fbgemm, conch, exllama, emulation, xpu, xpu_woq"
+      "hint": "v0.28.0: added b12x, deep_gemm, torch, machete, fbgemm, conch, exllama, emulation, xpu, xpu_woq; v0.36.0: exllama removed (Humming replaces gptq_gemm/ExllamaLinearKernel, #73517)"
     },
     "load_format": {
       "type": "choice",
